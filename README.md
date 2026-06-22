@@ -9,8 +9,9 @@
 > **Why I built this:**
 > I've been using WorkflowCore for a while and always struggled with writing large JSON definitions by hand and debugging running processes from raw logs. There was no convenient visual tool to design workflows and see what's happening at runtime — so I decided to build one myself, with the help of AI. While the original author continues developing the backend engine, I'll keep working on improving this frontend. Hope it helps you too!
 >
-> **Author:** [Your Name / Handle]
-> **Repository:** [Link to your GitHub repo]
+> **Author:** [Determinate]
+> **Repository:** [https://github.com/determinate/wf-core-designer]
+
 
 ---
 
@@ -34,7 +35,7 @@
 
 ### Installation
 ```bash
-git clone https://github.com/your-name/wf-core-designer.git
+git clone https://github.com/determinate/wf-core-designer.git
 cd wf-core-designer
 npm install
 npm run dev
@@ -111,6 +112,13 @@ src/
 ```
 
 ---
+
+If you want to support the development of this project, you can do so by:
+- ⭐ Starring the repository
+- 🔗 Sharing it with others
+- Write Pull Requests and issues 
+- email me evrey2696@gmail.com
+
 
 ## 📄 License
 
