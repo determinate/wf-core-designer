@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Workflow Core Designer
 
-## Getting Started
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![React Flow](https://img.shields.io/badge/React%20Flow-12.x-ff4081)
+![Next.js](https://img.shields.io/badge/Next.js-16-black)
 
-First, run the development server:
+**Workflow Core Designer** is a visual drag-and-drop editor for building business processes on top of the [.NET WorkflowCore](https://github.com/danielgerlag/workflow-core) engine.
 
+> **Why I built this:**
+> I've been using WorkflowCore for a while and always struggled with writing large JSON definitions by hand and debugging running processes from raw logs. There was no convenient visual tool to design workflows and see what's happening at runtime — so I decided to build one myself, with the help of AI. While the original author continues developing the backend engine, I'll keep working on improving this frontend. Hope it helps you too!
+>
+> **Author:** [Your Name / Handle]
+> **Repository:** [Link to your GitHub repo]
+
+---
+
+## ✨ Features
+
+- **Premium dark UI** — clean, modern interface built with React Flow and Next.js
+- **3 node types** — `Action` (any custom C# step), `If` (conditional branching), `While` (loop)
+- **Drag & Drop canvas** — drag nodes from the sidebar, connect them with edges, build your workflow visually
+- **Export JSON** — generates 100% compatible `WorkflowCore.DSL` JSON with one click
+- **Publish to API** — point the designer to your running backend and push workflow definitions directly via `POST /api/workflows`
+- **Delete nodes** — select a node and hit Delete/Backspace, or use the trash icon
+- **Properties panel** — click any node to configure its C# class name, condition expressions, inputs/outputs
+- **Live monitoring** — dedicated monitor page overlays `ExecutionPointer` statuses on your workflow diagram in real time
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Node.js v18 or newer
+
+### Installation
 ```bash
+git clone https://github.com/your-name/wf-core-designer.git
+cd wf-core-designer
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🔌 Adding Custom Activities
 
-## Learn More
+If your .NET backend has custom step classes (e.g. `SendEmailStep`, `CallExternalApiStep`), you can use them in two ways:
 
-To learn more about Next.js, take a look at the following resources:
+### Option 1: Configure at runtime (no code changes)
+1. Drag an **Action** node onto the canvas
+2. Click on it to open the Properties panel
+3. In the **Step Type (C# Class)** field, enter the fully qualified .NET class name:
+   ```
+   MyApp.Steps.SendEmailStep, MyApp
+   ```
+4. The exported JSON will include this value in the `StepType` field, and WorkflowCore will resolve it automatically.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Option 2: Add to the sidebar permanently
+1. Open `src/components/Sidebar.tsx`
+2. Find the `NODE_TYPES` array
+3. Add your custom activity:
+   ```tsx
+   {
+     category: 'Action',
+     label: 'Send Email',
+     description: 'Sends an email notification',
+     icon: Mail,       // import from lucide-react
+     color: '#3b82f6',
+   },
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 📡 Backend API Integration
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The designer can fetch workflow definitions from your backend and publish new ones:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Open the **Dashboard** (`http://localhost:3000/`)
+2. Enter your backend URL in the settings field (e.g. `http://localhost:5000`)
+3. The app will call `GET /api/workflows` to list existing workflows
+4. In the designer, click **Publish** to send the workflow JSON via `POST /api/workflows`
+
+### Expected API contract
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/workflows` | Returns a JSON array of workflow definitions |
+| `POST` | `/api/workflows` | Accepts a WorkflowCore DSL JSON body, registers the workflow |
+
+---
+
+## 🗂 Project Structure
+
+```
+src/
+├── app/
+│   ├── page.tsx              # Dashboard
+│   ├── layout.tsx            # Root layout
+│   ├── globals.css           # Global styles
+│   ├── designer/[id]/        # Workflow editor page
+│   └── monitor/[id]/         # Live process monitor page
+├── components/
+│   ├── WorkflowCanvas.tsx    # Main canvas with React Flow
+│   ├── Sidebar.tsx           # Node library (drag source)
+│   ├── CustomNode.tsx        # Visual node component
+│   └── PropertiesPanel.tsx   # Right-side properties editor
+└── store/
+    └── workflowStore.ts      # Zustand state (nodes, edges, export)
+```
+
+---
+
+## 📄 License
+
+MIT — use it, fork it, build on top of it.
