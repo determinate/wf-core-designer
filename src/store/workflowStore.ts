@@ -103,25 +103,41 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       };
 
       if (node.data.nodeCategory === 'If') {
-        step.StepType = 'WorkflowCore.Primitives.If, WorkflowCore.Primitives';
+        step.StepType = 'WorkflowCore.Primitives.If, WorkflowCore';
         if (node.data.conditionExpression) {
           step.Inputs = { Condition: `data.${node.data.conditionExpression}` };
         }
         // True branch
         const trueEdge = outEdges.find((e) => e.sourceHandle === 'true');
-        if (trueEdge) step.Do = [[{ Id: trueEdge.target }]];
+        if (trueEdge) {
+          step.Do = [[{
+            Id: `${node.id}_TrueJump`,
+            StepType: 'WorkflowCore.Primitives.Sequence, WorkflowCore',
+            NextStepId: trueEdge.target
+          }]];
+        }
         // Next (false) branch
         const falseEdge = outEdges.find((e) => e.sourceHandle === 'false');
         if (falseEdge) step.NextStepId = falseEdge.target;
+        
       } else if (node.data.nodeCategory === 'While') {
-        step.StepType = 'WorkflowCore.Primitives.While, WorkflowCore.Primitives';
+        step.StepType = 'WorkflowCore.Primitives.While, WorkflowCore';
         if (node.data.conditionExpression) {
           step.Inputs = { Condition: `data.${node.data.conditionExpression}` };
         }
+        // Body branch
         const bodyEdge = outEdges.find((e) => e.sourceHandle === 'body');
-        if (bodyEdge) step.Do = [[{ Id: bodyEdge.target }]];
+        if (bodyEdge) {
+          step.Do = [[{
+            Id: `${node.id}_BodyJump`,
+            StepType: 'WorkflowCore.Primitives.Sequence, WorkflowCore',
+            NextStepId: bodyEdge.target
+          }]];
+        }
+        // Next branch
         const nextEdge = outEdges.find((e) => e.sourceHandle === 'next');
         if (nextEdge) step.NextStepId = nextEdge.target;
+        
       } else {
         // Action
         const nextEdge = outEdges[0];
