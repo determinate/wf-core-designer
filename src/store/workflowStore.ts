@@ -12,25 +12,39 @@ import {
   applyNodeChanges,
   applyEdgeChanges,
 } from '@xyflow/react';
+import {
+  WorkflowMetadata,
+  parseWorkflowDSL,
+  exportWorkflowDSL,
+  layoutNodesDAG,
+} from '@/utils/workflowDsl';
 
 export type StepType = 'Action' | 'If' | 'While';
 
 export interface WorkflowNodeData extends Record<string, unknown> {
-  label: string;
-  nodeCategory: StepType;
-  stepType: string;       // C# class name e.g. "MyApp.Steps.SendEmail, MyApp"
+  label?: string;
+  name?: string;
+  nodeCategory?: StepType;
+  stepType?: string;       // C# class name e.g. "MyApp.Steps.SendEmail, MyApp"
   inputs?: Record<string, string>;
   outputs?: Record<string, string>;
   cancelCondition?: string;
   conditionExpression?: string; // for If / While
+  errorBehavior?: string;
+  retryInterval?: string;
+  saga?: boolean;
+  proceedOnCancel?: boolean;
+  status?: string;        // for monitoring
 }
 
 export type WorkflowNode = Node<WorkflowNodeData>;
 
 interface WorkflowState {
+  workflowMeta: WorkflowMetadata;
   nodes: WorkflowNode[];
   edges: Edge[];
   selectedNodeId: string | null;
+
   onNodesChange: OnNodesChange<WorkflowNode>;
   onEdgesChange: OnEdgesChange;
   onConnect: OnConnect;
@@ -39,10 +53,24 @@ interface WorkflowState {
   updateNodeData: (id: string, data: Partial<WorkflowNodeData>) => void;
   setSelectedNodeId: (id: string | null) => void;
   setNodesAndEdges: (nodes: WorkflowNode[], edges: Edge[]) => void;
-  exportToDSL: () => object;
+  setWorkflowMeta: (meta: Partial<WorkflowMetadata>) => void;
+  
+  importFromDSL: (content: string) => { success: boolean; error?: string; stepCount?: number };
+  exportToDSL: (format?: 'json' | 'yaml') => string;
+  exportToDSLObject: () => object;
+  autoLayout: () => void;
+  clearCanvas: () => void;
 }
 
+const initialMeta: WorkflowMetadata = {
+  id: 'MyWorkflow',
+  version: 1,
+  description: '',
+  dataType: '',
+};
+
 export const useWorkflowStore = create<WorkflowState>((set, get) => ({
+  workflowMeta: initialMeta,
   nodes: [],
   edges: [],
   selectedNodeId: null,
@@ -56,7 +84,16 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   },
 
   onConnect: (connection: Connection) => {
-    set({ edges: addEdge({ ...connection, animated: true, style: { stroke: '#3b82f6' } }, get().edges) });
+    set({
+      edges: addEdge(
+        {
+          ...connection,
+          animated: true,
+          style: { stroke: '#3b82f6' },
+        },
+        get().edges
+      ),
+    });
   },
 
   addNode: (node: WorkflowNode) => {
@@ -90,77 +127,50 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     set({ nodes, edges });
   },
 
-  exportToDSL: () => {
+  setWorkflowMeta: (meta: Partial<WorkflowMetadata>) => {
+    set({ workflowMeta: { ...get().workflowMeta, ...meta } });
+  },
+
+  importFromDSL: (content: string) => {
+    try {
+      const { metadata, nodes, edges } = parseWorkflowDSL(content);
+      set({
+        workflowMeta: metadata,
+        nodes,
+        edges,
+        selectedNodeId: null,
+      });
+      return { success: true, stepCount: nodes.length };
+    } catch (err: any) {
+      return { success: false, error: err.message || String(err) };
+    }
+  },
+
+  exportToDSL: (format: 'json' | 'yaml' = 'json') => {
+    const { workflowMeta, nodes, edges } = get();
+    return exportWorkflowDSL(workflowMeta, nodes, edges, format);
+  },
+
+  exportToDSLObject: () => {
+    const { workflowMeta, nodes, edges } = get();
+    const jsonStr = exportWorkflowDSL(workflowMeta, nodes, edges, 'json');
+    return JSON.parse(jsonStr);
+  },
+
+  autoLayout: () => {
     const { nodes, edges } = get();
+    const newNodes = nodes.map((n) => ({ ...n, position: { ...n.position } }));
+    layoutNodesDAG(newNodes, edges);
+    set({ nodes: newNodes });
+  },
 
-    const steps = nodes.map((node) => {
-      const outEdges = edges.filter((e) => e.source === node.id);
-
-      const step: Record<string, unknown> = {
-        Id: node.id,
-        StepType: node.data.stepType || 'MyApp.MyStep, MyApp',
-        Name: node.data.label,
-      };
-
-      if (node.data.nodeCategory === 'If') {
-        step.StepType = 'WorkflowCore.Primitives.If, WorkflowCore';
-        if (node.data.conditionExpression) {
-          step.Inputs = { Condition: `data.${node.data.conditionExpression}` };
-        }
-        // True branch
-        const trueEdge = outEdges.find((e) => e.sourceHandle === 'true');
-        if (trueEdge) {
-          step.Do = [[{
-            Id: `${node.id}_TrueJump`,
-            StepType: 'WorkflowCore.Primitives.Sequence, WorkflowCore',
-            NextStepId: trueEdge.target
-          }]];
-        }
-        // Next (false) branch
-        const falseEdge = outEdges.find((e) => e.sourceHandle === 'false');
-        if (falseEdge) step.NextStepId = falseEdge.target;
-        
-      } else if (node.data.nodeCategory === 'While') {
-        step.StepType = 'WorkflowCore.Primitives.While, WorkflowCore';
-        if (node.data.conditionExpression) {
-          step.Inputs = { Condition: `data.${node.data.conditionExpression}` };
-        }
-        // Body branch
-        const bodyEdge = outEdges.find((e) => e.sourceHandle === 'body');
-        if (bodyEdge) {
-          step.Do = [[{
-            Id: `${node.id}_BodyJump`,
-            StepType: 'WorkflowCore.Primitives.Sequence, WorkflowCore',
-            NextStepId: bodyEdge.target
-          }]];
-        }
-        // Next branch
-        const nextEdge = outEdges.find((e) => e.sourceHandle === 'next');
-        if (nextEdge) step.NextStepId = nextEdge.target;
-        
-      } else {
-        // Action
-        const nextEdge = outEdges[0];
-        if (nextEdge) step.NextStepId = nextEdge.target;
-      }
-
-      if (node.data.inputs && Object.keys(node.data.inputs).length > 0) {
-        step.Inputs = { ...(step.Inputs as object || {}), ...node.data.inputs };
-      }
-      if (node.data.outputs && Object.keys(node.data.outputs).length > 0) {
-        step.Outputs = node.data.outputs;
-      }
-      if (node.data.cancelCondition) {
-        step.CancelCondition = node.data.cancelCondition;
-      }
-
-      return step;
+  clearCanvas: () => {
+    set({
+      workflowMeta: { id: 'NewWorkflow', version: 1, description: '', dataType: '' },
+      nodes: [],
+      edges: [],
+      selectedNodeId: null,
     });
-
-    return {
-      Id: 'GeneratedWorkflow',
-      Version: 1,
-      Steps: steps,
-    };
   },
 }));
+

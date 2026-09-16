@@ -1,33 +1,27 @@
-# Workflow Core Designer
+# Workflow Core Designer `v0.1.0-beta`
 
-**Workflow Core Designer** is a visual drag-and-drop editor for building business processes on top of the [.NET WorkflowCore](https://github.com/danielgerlag/workflow-core) engine.
+**Workflow Core Designer** is a modern visual drag-and-drop workflow editor and monitor built for the [.NET WorkflowCore](https://github.com/danielgerlag/workflow-core) engine.
 
 > **Why I built this:**
-> I've been using WorkflowCore for a while and always struggled with writing large JSON definitions by hand and debugging running processes from raw logs. There was no convenient visual tool to design workflows and see what's happening at runtime — so I decided to build one myself. While the original author continues developing the amazing backend engine, I'm focusing on this frontend to make our lives easier.
+> I've been using WorkflowCore for a while and always struggled with writing large JSON/YAML definitions by hand and debugging running processes from raw logs. There was no convenient visual tool to design workflows and see what's happening at runtime — so I decided to build one myself. While the original author continues developing the amazing backend engine, I'm focusing on this frontend to make our lives easier.
 > **Author:** [Determinate]
 > **Repository:** [https://github.com/determinate/wf-core-designer]
 
 ---
 
-## 🚧 Project Status: Public Alpha & Call for Testing
+## 🚀 Project Status: Public Beta (v0.1.0-beta)
 
-This project is currently in early Alpha. At this stage, the designer does a great job of letting you build workflows using visual blocks and successfully generates the base `WorkflowCore.DSL` JSON.
+We are now in **Public Beta (`v0.1.0-beta`)**! The designer now supports full bidirectional **JSON & YAML Import/Export**, automatic **DAG Auto-Layout**, resilient node handling for unknown custom C# step types, and live backend publishing.
 
-However, because WorkflowCore is such a powerful and flexible engine, I haven't been able to test every possible edge case, deep nesting scenario, or complex data mapping.
+### ✨ Features in `v0.1.0-beta`
 
-**This is where I need your help!** I highly encourage the .NET community to take this for a spin. Try recreating your workflows visually, test the exported JSON against your backend engines, and let me know how it goes.
-
-* **Upcoming Feature:** I am currently planning to build a companion JSON validator tool/script to automatically test the generated UI output directly against the native WorkflowCore parser to ensure 100% validity out-of-the-box.*
-
----
-
-## ✨ Features
-
-* **3 core node types** — `Action` (any custom C# step), `If` (conditional branching), `While` (loop).
-* **Drag & Drop canvas** — drag nodes from the sidebar, connect them with edges, build your workflow visually.
-* **Export JSON** — generates `WorkflowCore.DSL` JSON with one click.
-* **Publish to API** — point the designer to your running backend and push workflow definitions directly via `POST /api/workflows`.
-* **Properties panel** — click any node to configure its C# class name, condition expressions, inputs/outputs.
+* 📥 **Bi-directional JSON & YAML Import** — Drag & drop or paste existing `WorkflowCore.DSL` JSON/YAML definitions into the canvas.
+* 🛡️ **Resilient Step Rendering** — Nodes never crash or break on missing/unknown types or custom C# step classes (`MyApp.Steps.CustomStep, MyApp`).
+* ⚡ **DAG Auto-Layout Engine** — Automatically arrange imported or complex workflows hierarchically with 1 click.
+* 📤 **Export to JSON & YAML** — Download `.json` or `.yaml` files, copy raw DSL directly to clipboard, or preview syntax.
+* ⚙️ **Workflow Metadata & Properties** — Manage Workflow ID, Version, DataType, Description, ErrorBehavior, RetryInterval, CancelConditions, and custom JSON inputs/outputs.
+* 📡 **Live Backend Publishing** — Directly post workflow definitions to your .NET backend API (`POST /api/workflows`).
+* 📊 **Workflow Monitoring & Journals** — Track execution state and step logs in real time.
 
 ---
 
